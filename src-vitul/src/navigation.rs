@@ -3,9 +3,12 @@ use std::sync::{
     Arc,
 };
 
+use objc2::{msg_send, rc::Retained, sel, MainThreadMarker};
+use objc2_app_kit::{NSApplication, NSMenu};
+use objc2_foundation::{NSBundle, NSObjectProtocol, NSString};
 use objc2_web_kit::WKWebView;
 use tauri::{
-    menu::{Menu, MenuEvent, MenuItem, Submenu},
+    menu::{IconMenuItem, Menu, MenuEvent, NativeIcon, PredefinedMenuItem, Submenu},
     webview::{NewWindowFeatures, NewWindowResponse},
     App, AppHandle, Manager, TitleBarStyle, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
@@ -17,17 +20,106 @@ const MAIN: &str = "main";
 const GO_HOME: &str = "go-home";
 const GO_BACK: &str = "go-back";
 const GO_FORWARD: &str = "go-forward";
+const RELOAD: &str = "reload-page";
 static NEXT_POPUP: AtomicU64 = AtomicU64::new(1);
+
+pub(super) struct PageMenuLabels {
+    page: &'static str,
+    home: &'static str,
+    back: &'static str,
+    forward: &'static str,
+    reload: &'static str,
+    pub more: &'static str,
+}
+
+pub(super) fn page_menu_labels() -> PageMenuLabels {
+    let language = NSBundle::mainBundle()
+        .preferredLocalizations()
+        .firstObject()
+        .map(|language| language.to_string());
+    match language.as_deref() {
+        Some("zh-Hans") => PageMenuLabels {
+            page: "页面",
+            home: "主页",
+            back: "上一页",
+            forward: "下一页",
+            reload: "刷新",
+            more: "更多页面操作",
+        },
+        Some("zh-Hant") => PageMenuLabels {
+            page: "頁面",
+            home: "首頁",
+            back: "上一頁",
+            forward: "下一頁",
+            reload: "重新整理",
+            more: "更多頁面操作",
+        },
+        _ => PageMenuLabels {
+            page: "Page",
+            home: "Home",
+            back: "Back",
+            forward: "Forward",
+            reload: "Reload",
+            more: "More page actions",
+        },
+    }
+}
+
+fn page_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
+    let labels = page_menu_labels();
+    let item = |id, title, icon, shortcut| {
+        IconMenuItem::with_id_and_native_icon(app, id, title, true, Some(icon), Some(shortcut))
+    };
+    Submenu::with_items(
+        app,
+        labels.page,
+        true,
+        &[
+            &item(GO_HOME, labels.home, NativeIcon::Home, "Cmd+Shift+H")?,
+            &PredefinedMenuItem::separator(app)?,
+            &item(GO_BACK, labels.back, NativeIcon::GoLeft, "Cmd+BracketLeft")?,
+            &item(
+                GO_FORWARD,
+                labels.forward,
+                NativeIcon::GoRight,
+                "Cmd+BracketRight",
+            )?,
+            &PredefinedMenuItem::separator(app)?,
+            &item(
+                RELOAD,
+                labels.reload,
+                NativeIcon::RefreshFreestanding,
+                "Cmd+R",
+            )?,
+        ],
+    )
+}
+
+pub(super) fn native_page_menu(mtm: MainThreadMarker) -> Option<Retained<NSMenu>> {
+    let title = NSString::from_str(page_menu_labels().page);
+    NSApplication::sharedApplication(mtm)
+        .mainMenu()?
+        .itemWithTitle(&title)?
+        .submenu()
+}
 
 pub fn install(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle();
     let menu = Menu::default(handle)?;
-    let home = MenuItem::with_id(handle, GO_HOME, "主页", true, Some("Cmd+Shift+H"))?;
-    let back = MenuItem::with_id(handle, GO_BACK, "上一页", true, Some("Cmd+BracketLeft"))?;
-    let forward = MenuItem::with_id(handle, GO_FORWARD, "下一页", true, Some("Cmd+BracketRight"))?;
-    let page_menu = Submenu::with_items(handle, "页面", true, &[&home, &back, &forward])?;
-    menu.insert(&page_menu, 4)?;
+    menu.insert(&page_menu(handle)?, 4)?;
     app.set_menu(menu)?;
+    handle.run_on_main_thread(|| {
+        let Some(menu) = MainThreadMarker::new().and_then(native_page_menu) else {
+            return;
+        };
+        for item in menu.itemArray().iter() {
+            if item.image().is_some() && item.respondsToSelector(sel!(setPreferredImageVisibility:))
+            {
+                // macOS 27 defaults to hiding menu icons. The SDK defines Visible as 1.
+                let _: () = unsafe { msg_send![&*item, setPreferredImageVisibility: 1isize] };
+            }
+        }
+    })?;
 
     let main_config = app
         .config()
@@ -89,7 +181,7 @@ fn create_popup(
 
 pub fn on_menu_event(app: &AppHandle, event: MenuEvent) {
     let id = event.id().as_ref();
-    if !matches!(id, GO_HOME | GO_BACK | GO_FORWARD) {
+    if !matches!(id, GO_HOME | GO_BACK | GO_FORWARD | RELOAD) {
         return;
     }
     let active = app
@@ -104,21 +196,21 @@ pub fn on_menu_event(app: &AppHandle, event: MenuEvent) {
         return;
     }
 
-    let back = id == GO_BACK;
     let _ = window.with_webview(move |webview| {
         // Tauri supplies the live WKWebView on the main thread.
         let page = unsafe { &*webview.inner().cast::<WKWebView>() };
         unsafe {
-            if back {
-                page.goBack();
-            } else {
-                page.goForward();
+            match event.id().as_ref() {
+                GO_BACK => page.goBack(),
+                GO_FORWARD => page.goForward(),
+                RELOAD => page.reload(),
+                _ => None,
             }
-        }
+        };
     });
 }
 
-pub fn shows_home_button(url: &Url) -> bool {
+pub fn shows_more_button(url: &Url) -> bool {
     if url.scheme() == "about" {
         return false;
     }

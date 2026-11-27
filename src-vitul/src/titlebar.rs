@@ -22,12 +22,12 @@ use tauri::{TitleBarStyle, Url, WebviewWindow, WindowEvent};
 
 use crate::external::LinkRouter;
 
-const HOME_BUTTON_WIDTH: f64 = 28.0;
-const HOME_BUTTON_RIGHT_MARGIN: f64 = 10.0;
+const MORE_BUTTON_WIDTH: f64 = 28.0;
+const MORE_BUTTON_RIGHT_MARGIN: f64 = 10.0;
 const WINDOW_RESIZE_MARGIN: f64 = 5.0;
 
 pub fn install(window: &WebviewWindow, router: Arc<LinkRouter>, popup: bool) -> tauri::Result<()> {
-    let home_window = window.clone();
+    let menu_window = window.clone();
     window.with_webview(move |webview| {
         // Tauri supplies live AppKit and WebKit handles on the main thread.
         let (native, page) = unsafe {
@@ -47,10 +47,17 @@ pub fn install(window: &WebviewWindow, router: Arc<LinkRouter>, popup: bool) -> 
             set_inset(native, page);
         } else {
             // Older WebKit versions need a separate title-bar area to keep controls reachable.
-            let _ = home_window.set_title_bar_style(TitleBarStyle::Transparent);
+            let _ = menu_window.set_title_bar_style(TitleBarStyle::Transparent);
+        }
+        if let Some(close_button) = native.standardWindowButton(NSWindowButton::CloseButton) {
+            // Retarget the traffic light without changing how the app closes windows internally.
+            unsafe {
+                close_button.setTarget(Some(native));
+                close_button.setAction(Some(sel!(miniaturize:)));
+            }
         }
         let browser_navigation = crate::external::install(page, router, popup);
-        add_home_button(native, page, home_window, overlay, browser_navigation);
+        add_more_button(native, page, overlay, browser_navigation);
         crate::loading::install(native, page, titlebar_height(native), overlay);
         crate::shade::install_scripts(page);
     })?;
@@ -85,7 +92,7 @@ fn update_inset(window: &WebviewWindow) {
 
 pub(super) fn set_inset(window: &NSWindow, page: &WKWebView) {
     let top = if window.styleMask().contains(NSWindowStyleMask::FullScreen) {
-        if should_show_home_button(page) || unsafe { page.isLoading() } {
+        if should_show_more_button(page) || unsafe { page.isLoading() } {
             32.0
         } else {
             0.0
@@ -125,8 +132,8 @@ pub(super) fn find_titlebar_view<T: DowncastTarget>(window: &NSWindow) -> Option
     })
 }
 
-pub(super) fn set_home_button_color(window: &NSWindow, color: &NSColor) {
-    if let Some(button) = find_titlebar_view::<HomeButton>(window) {
+pub(super) fn set_more_button_color(window: &NSWindow, color: &NSColor) {
+    if let Some(button) = find_titlebar_view::<MoreButton>(window) {
         button.setContentTintColor(Some(color));
     }
 }
@@ -184,7 +191,7 @@ fn add_drag_region(window: &NSWindow) {
     };
     let bounds = content.bounds();
     let height = titlebar_height(window);
-    // Keep the outer resize edges clear. The home button is added above this view.
+    // Keep the outer resize edges clear. The more button is added above this view.
     let frame = NSRect::new(
         NSPoint::new(
             bounds.origin.x + WINDOW_RESIZE_MARGIN,
@@ -204,8 +211,8 @@ fn add_drag_region(window: &NSWindow) {
     content.addSubview(&drag_view);
 }
 
-fn should_show_home_button(page: &WKWebView) -> bool {
-    page_url(page).is_some_and(|url| crate::navigation::shows_home_button(&url))
+fn should_show_more_button(page: &WKWebView) -> bool {
+    page_url(page).is_some_and(|url| crate::navigation::shows_more_button(&url))
 }
 
 pub(super) fn page_url(page: &WKWebView) -> Option<Url> {
@@ -214,9 +221,8 @@ pub(super) fn page_url(page: &WKWebView) -> Option<Url> {
         .and_then(|url| url.to_string().parse::<Url>().ok())
 }
 
-struct HomeButtonState {
+struct MoreButtonState {
     page: Retained<WKWebView>,
-    window: WebviewWindow,
     // WebKit keeps its navigation delegate weakly; retain it for the lifetime of this window.
     _browser_navigation: Option<Retained<ProtocolObject<dyn WKNavigationDelegate>>>,
 }
@@ -224,13 +230,22 @@ struct HomeButtonState {
 define_class!(
     #[unsafe(super(NSButton, NSControl, NSView, NSResponder, NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[ivars = HomeButtonState]
-    struct HomeButton;
+    #[ivars = MoreButtonState]
+    struct MoreButton;
 
-    impl HomeButton {
-        #[unsafe(method(returnToHome:))]
-        fn return_to_home(&self, _sender: &AnyObject) {
-            crate::navigation::go_home(&self.ivars().window);
+    impl MoreButton {
+        #[unsafe(method(showPageMenu:))]
+        fn show_page_menu(&self, _sender: &AnyObject) {
+            let Some(menu) = crate::navigation::native_page_menu(self.mtm()) else {
+                return;
+            };
+            menu.update();
+            let bounds = self.bounds();
+            let anchor = NSPoint::new(
+                bounds.origin.x + bounds.size.width - menu.size().width,
+                bounds.origin.y - bounds.size.height / 2.0,
+            );
+            menu.popUpMenuPositioningItem_atLocation_inView(None, anchor, Some(self));
         }
 
         #[unsafe(method(observeValueForKeyPath:ofObject:change:context:))]
@@ -242,7 +257,7 @@ define_class!(
             _context: *mut c_void,
         ) {
             let page = &self.ivars().page;
-            self.setHidden(!should_show_home_button(page));
+            self.setHidden(!should_show_more_button(page));
             if let Some(window) = self.window() {
                 if window.styleMask().contains(NSWindowStyleMask::FullScreen)
                     && page.respondsToSelector(sel!(setObscuredContentInsets:))
@@ -254,7 +269,7 @@ define_class!(
     }
 );
 
-impl Drop for HomeButton {
+impl Drop for MoreButton {
     fn drop(&mut self) {
         unsafe {
             self.ivars()
@@ -264,10 +279,9 @@ impl Drop for HomeButton {
     }
 }
 
-fn add_home_button(
+fn add_more_button(
     native: &NSWindow,
     page: &WKWebView,
-    window: WebviewWindow,
     overlay: bool,
     browser_navigation: Option<Retained<ProtocolObject<dyn WKNavigationDelegate>>>,
 ) {
@@ -275,41 +289,39 @@ fn add_home_button(
         return;
     };
     let bounds = content.bounds();
-    let height = HOME_BUTTON_WIDTH;
+    let height = MORE_BUTTON_WIDTH;
     let top_margin = ((titlebar_height(native) - height) / 2.0).max(2.0);
     let frame = NSRect::new(
         if overlay {
             NSPoint::new(
-                bounds.origin.x + bounds.size.width - HOME_BUTTON_WIDTH - HOME_BUTTON_RIGHT_MARGIN,
+                bounds.origin.x + bounds.size.width - MORE_BUTTON_WIDTH - MORE_BUTTON_RIGHT_MARGIN,
                 bounds.origin.y + bounds.size.height - height - top_margin,
             )
         } else {
             NSPoint::ZERO
         },
-        NSSize::new(HOME_BUTTON_WIDTH, height),
+        NSSize::new(MORE_BUTTON_WIDTH, height),
     );
     let page = unsafe { Retained::retain(page as *const WKWebView as *mut WKWebView).unwrap() };
-    let button = HomeButton::alloc(native.mtm()).set_ivars(HomeButtonState {
+    let button = MoreButton::alloc(native.mtm()).set_ivars(MoreButtonState {
         page,
-        window,
         _browser_navigation: browser_navigation,
     });
-    let button: Retained<HomeButton> = unsafe { msg_send![super(button), initWithFrame: frame] };
-    let label = ns_string!("回到主页");
+    let button: Retained<MoreButton> = unsafe { msg_send![super(button), initWithFrame: frame] };
+    let label = NSString::from_str(crate::navigation::page_menu_labels().more);
     let symbol = NSImage::class()
         .metaclass()
         .responds_to(sel!(imageWithSystemSymbolName:accessibilityDescription:))
         .then(|| {
             NSImage::imageWithSystemSymbolName_accessibilityDescription(
-                ns_string!("house"),
-                Some(label),
+                ns_string!("ellipsis"),
+                Some(&label),
             )
         })
         .flatten();
     if let Some(symbol) = symbol {
-        // A 14-point house symbol has the same visible width as the 16-point webpage icons.
         let configuration =
-            NSImageSymbolConfiguration::configurationWithPointSize_weight(14.0, unsafe {
+            NSImageSymbolConfiguration::configurationWithPointSize_weight(16.0, unsafe {
                 NSFontWeightMedium
             });
         let symbol = symbol
@@ -319,19 +331,19 @@ fn add_home_button(
         button.setImage(Some(&symbol));
         button.setImagePosition(NSCellImagePosition::ImageOnly);
     } else {
-        button.setTitle(ns_string!("⌂"));
+        button.setTitle(ns_string!("⋯"));
         button.setFont(Some(&NSFont::systemFontOfSize(17.0)));
     }
     button.setBordered(false);
-    button.setToolTip(Some(label));
+    button.setToolTip(Some(&label));
     let ink = 13.0 / 255.0;
     button.setContentTintColor(Some(&NSColor::colorWithSRGBRed_green_blue_alpha(
         ink, ink, ink, 1.0,
     )));
     unsafe {
-        let _: () = msg_send![&button, setAccessibilityLabel: label];
+        let _: () = msg_send![&button, setAccessibilityLabel: &*label];
         button.setTarget(Some(&button));
-        button.setAction(Some(sel!(returnToHome:)));
+        button.setAction(Some(sel!(showPageMenu:)));
         button.ivars().page.addObserver_forKeyPath_options_context(
             &button,
             ns_string!("URL"),

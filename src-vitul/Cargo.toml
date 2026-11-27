@@ -1,6 +1,6 @@
 [package]
 name = "chatgpt-web"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 
 [build-dependencies]
@@ -12,8 +12,8 @@ tauri = { version = "2", features = [] }
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["NSAccessibility", "NSButton", "NSCell", "NSColor", "NSEvent", "NSFont", "NSFontDescriptor", "NSImage", "NSLayoutConstraint", "NSRunningApplication", "NSTitlebarAccessoryViewController", "NSView", "NSViewController", "NSWindow", "NSWorkspace", "block2", "objc2-core-graphics", "objc2-quartz-core"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["NSArray", "NSGeometry", "NSKeyValueObserving", "NSTimer", "NSURLRequest", "NSValue", "block2"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSAccessibility", "NSApplication", "NSButton", "NSCell", "NSColor", "NSEvent", "NSFont", "NSFontDescriptor", "NSImage", "NSLayoutConstraint", "NSMenu", "NSMenuItem", "NSRunningApplication", "NSTitlebarAccessoryViewController", "NSView", "NSViewController", "NSWindow", "NSWorkspace", "block2", "objc2-core-graphics", "objc2-quartz-core"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["NSArray", "NSBundle", "NSGeometry", "NSKeyValueObserving", "NSTimer", "NSURLRequest", "NSValue", "block2"] }
 objc2-quartz-core = { version = "0.3", default-features = false, features = ["CAAnimation", "CALayer", "CAMediaTiming", "objc2-core-graphics"] }
 objc2-web-kit = { version = "0.3", default-features = false, features = ["WKContentWorld", "WKFrameInfo", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate", "WKScriptMessage", "WKScriptMessageHandler", "WKUserContentController", "WKUserScript", "WKWebView", "WKWebViewConfiguration", "block2", "objc2-app-kit"] }
 

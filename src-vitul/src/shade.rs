@@ -9,7 +9,7 @@ use objc2_web_kit::{
 };
 use tauri::Url;
 
-use crate::titlebar::{find_titlebar_view, page_url, set_home_button_color};
+use crate::titlebar::{find_titlebar_view, page_url, set_more_button_color};
 
 const SCRIPT: &str = concat!(
     include_str!("page-focus.js"),
@@ -160,7 +160,7 @@ fn set_appearance(window: &NSWindow, background: [f64; 3], opacity: f64) {
     let is_dark = 0.2126 * red + 0.7152 * green + 0.0722 * blue < 0.5;
     let ink = if is_dark { 1.0 } else { 13.0 / 255.0 };
     let foreground = NSColor::colorWithSRGBRed_green_blue_alpha(ink, ink, ink, 1.0);
-    set_home_button_color(window, &foreground);
+    set_more_button_color(window, &foreground);
     crate::loading::set_dot_color(window, &foreground);
 }
 
