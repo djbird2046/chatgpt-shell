@@ -1,0 +1,7 @@
+.DS_Store
+/node_modules/
+/ChatGPT.app/
+/src-vitul/gen/schemas/
+/src-vitul/target/
+/src-vitul/tauri.conf.json
+/src-vitul/vitul.conf.json

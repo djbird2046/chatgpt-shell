@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "productName": "ChatGPT",
+  "version": "0.1.0",
+  "identifier": "local.chatgpt.web",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "ChatGPT",
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "url": "https://chatgpt.com/",
+        "width": 1200,
+        "height": 820,
+        "minWidth": 480,
+        "minHeight": 420
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "icon": ["src-vitul/icons/ChatGPT.icns"],
+    "macOS": {
+      "signingIdentity": "-",
+      "hardenedRuntime": false
+    }
+  }
+}

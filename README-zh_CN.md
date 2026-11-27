@@ -1,0 +1,45 @@
+# ChatGPT
+
+[English](README.md)
+
+**一个用于打开 `chatgpt.com` 的非官方 macOS 应用，也是个人练习项目。** 本项目由个人独立维护，与 OpenAI 无隶属关系，也未获其背书。应用通过 Vitul 和 WebKit 在 macOS 原生窗口中加载 ChatGPT 网页，无需 API Key。
+
+![在 macOS 原生窗口中打开 ChatGPT 主页](docs/screenshots/chat.png)
+
+## 应用提供的功能
+
+- 可拖动的原生顶栏，随网页主题变色，并在网页弹窗打开时一起变暗。
+- 「页面」菜单提供主页（`⌘⇧H`）、上一页（`⌘[`）和下一页（`⌘]`）。离开 ChatGPT 主界面进入登录页时，顶栏会显示主页按钮。
+- 页面导航时显示加载提示。外站链接交给默认浏览器打开，支持的登录跳转可以继续在应用内完成。
+
+## 应用截图
+
+| 图像 | 购物 |
+| --- | --- |
+| [![图像页面](docs/screenshots/images.png)](docs/screenshots/images.png) | [![购物页面](docs/screenshots/shopping.png)](docs/screenshots/shopping.png) |
+| **插件** | **设置** |
+| [![插件页面](docs/screenshots/plugins.png)](docs/screenshots/plugins.png) | [![设置页面](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
+
+## 从源码构建
+
+安装带 npm 的 Node.js、Rust 工具链和 Apple 的 Xcode Command Line Tools。在仓库根目录运行：
+
+```sh
+npm ci
+npm run build
+open src-vitul/target/release/bundle/macos/ChatGPT.app
+```
+
+已在 Apple Silicon 和 macOS 27.2.1 上验证构建。Intel Mac 和更早的 macOS 版本尚未验证。构建产物使用适合本地运行的 ad hoc 签名。
+
+## 登录和麦克风权限
+
+登录由 ChatGPT 网页及其支持的身份验证服务处理，应用使用独立的 WebKit 会话。启动听写或语音对话时，应用可能会请求 macOS 麦克风权限。网页功能和登录方式以网站实际提供的为准。
+
+反馈问题时，请附上 macOS 版本、Mac 芯片架构和复现步骤，并移除截图或日志里的账号信息和私人聊天内容。
+
+## 许可证和品牌
+
+本项目源码以 [MIT 许可证](LICENSE) 发布。第三方依赖遵循各自的许可证。ChatGPT 名称和标识归 OpenAI 所有，使用这些标识须遵循 [OpenAI 品牌指南](https://openai.com/brand/)。
+
+使用或分发本项目及其衍生版本时，请勿冒充 OpenAI、暗示获得官方授权或背书，或借其名义误导、欺骗他人。使用者和分发者应对自己的行为负责。

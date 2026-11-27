@@ -1,0 +1,11 @@
+{
+  "name": "chatgpt-web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "TAURI_APP_PATH=src-vitul vitul build --bundles app --ci -- --locked"
+  },
+  "devDependencies": {
+    "@litevar/vitul": "0.5.6"
+  }
+}
