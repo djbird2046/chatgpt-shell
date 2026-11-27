@@ -1,4 +1,4 @@
-# ChatGPT
+# ChatGPT Shell
 
 [English](README.md)
 
@@ -20,6 +20,10 @@
 | **插件** | **设置** |
 | [![插件页面](docs/screenshots/plugins.png)](docs/screenshots/plugins.png) | [![设置页面](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
 
+## 在 Apple Silicon Mac 上安装
+
+下载并打开 `ChatGPT Shell.dmg`，将 `ChatGPT Shell.app` 拖到「应用程序」。应用的 Bundle ID 为 `net.djbird.chatgptshell`。 [最新版本](https://github.com/djbird2046/chatgpt-shell/releases/latest)
+
 ## 从源码构建
 
 安装带 npm 的 Node.js、Rust 工具链和 Apple 的 Xcode Command Line Tools。在仓库根目录运行：
@@ -27,7 +31,7 @@
 ```sh
 npm ci
 npm run build
-open src-vitul/target/release/bundle/macos/ChatGPT.app
+open "src-vitul/target/release/bundle/macos/ChatGPT Shell.app"
 ```
 
 已在 Apple Silicon 和 macOS 27.2.1 上验证构建。Intel Mac 和更早的 macOS 版本尚未验证。构建产物使用适合本地运行的 ad hoc 签名。

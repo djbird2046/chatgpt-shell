@@ -1,4 +1,4 @@
-# ChatGPT
+# ChatGPT Shell
 
 [简体中文](README-zh_CN.md)
 
@@ -20,6 +20,10 @@
 | **Plugins** | **Settings** |
 | [![Plugins page](docs/screenshots/plugins.png)](docs/screenshots/plugins.png) | [![Settings page](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
 
+## Install on Apple Silicon
+
+Download `ChatGPT Shell.dmg`, open it, and drag `ChatGPT Shell.app` to `Applications`. The app uses the bundle identifier `net.djbird.chatgptshell`. [Latest release](https://github.com/djbird2046/chatgpt-shell/releases/latest)
+
 ## Build from source
 
 Install Node.js with npm, the Rust toolchain, and Apple's Xcode Command Line Tools. From the repository root, run:
@@ -27,7 +31,7 @@ Install Node.js with npm, the Rust toolchain, and Apple's Xcode Command Line Too
 ```sh
 npm ci
 npm run build
-open src-vitul/target/release/bundle/macos/ChatGPT.app
+open "src-vitul/target/release/bundle/macos/ChatGPT Shell.app"
 ```
 
 The build has been verified on Apple Silicon with macOS 27.2.1. Intel Macs and older macOS versions have yet to be verified. The build uses ad hoc signing for local use.

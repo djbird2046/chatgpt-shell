@@ -3,6 +3,6 @@
 <plist version="1.0">
 <dict>
     <key>NSMicrophoneUsageDescription</key>
-    <string>ChatGPT needs your microphone for dictation and voice conversations.</string>
+    <string>ChatGPT Shell needs your microphone for dictation and voice conversations.</string>
 </dict>
 </plist>

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
-  "productName": "ChatGPT",
+  "productName": "ChatGPT Shell",
   "version": "0.1.0",
-  "identifier": "local.chatgpt.web",
+  "identifier": "net.djbird.chatgptshell",
   "app": {
     "windows": [
       {
         "label": "main",
         "create": false,
-        "title": "ChatGPT",
+        "title": "ChatGPT Shell",
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
         "url": "https://chatgpt.com/",

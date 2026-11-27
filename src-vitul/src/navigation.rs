@@ -65,7 +65,7 @@ fn create_popup(
         label,
         WebviewUrl::External(Url::parse("about:blank").unwrap()),
     )
-    .title("ChatGPT")
+    .title(app.package_info().name.as_str())
     .inner_size(1000.0, 740.0)
     .window_features(features)
     .title_bar_style(TitleBarStyle::Overlay)
