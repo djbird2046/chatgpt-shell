@@ -43,6 +43,12 @@ The build has been verified on Apple Silicon with macOS 27.2.1. Intel Macs and o
 
 Sign-in happens on the live ChatGPT website and its supported identity providers. The app uses its own WebKit session. Dictation and voice can request macOS microphone access when you start them. Availability of web features and sign-in methods depends on the live website.
 
+### Fill a saved username or password
+
+On the ChatGPT, Google, or Apple sign-in page, right-click the email, username, or password field and choose **AutoFill → Passwords…**. Select the matching account in the macOS picker. For sign-in forms that ask for the username and password on separate screens, use the same menu in each field as needed.
+
+On macOS Sequoia and later, with the field focused, you can use the system contextual menu shortcut (`Control` + `Return` by default) to open the menu from the keyboard. [Apple's contextual menu shortcut](https://developer.apple.com/videos/play/wwdc2024/10124/?time=524)
+
 ### Google passkey sign-in
 
 Google's passkey prompt does not open in the current app. ChatGPT Shell displays the Google sign-in page in `WKWebView`. Apple requires the app and the sign-in domain to authorize an association on both sides before a web view can use that domain's passkeys. This build has no such association with Google's sign-in domain. [Apple passkey requirements for web views](https://developer.apple.com/documentation/authenticationservices/supporting-passkeys) · [Apple associated domains](https://developer.apple.com/documentation/xcode/supporting-associated-domains)

@@ -43,6 +43,12 @@ open "src-vitul/target/release/bundle/macos/ChatGPT Shell.app"
 
 登录由 ChatGPT 网页及其支持的身份验证服务处理，应用使用独立的 WebKit 会话。启动听写或语音对话时，应用可能会请求 macOS 麦克风权限。网页功能和登录方式以网站实际提供的为准。
 
+### 填写已保存的账号或密码
+
+在 ChatGPT、Google 或 Apple 的登录页，右键点击邮箱、账号或密码输入框，选择 **自动填充 → 密码…**，再从 macOS 的选择器中选取对应账号。如果账号和密码分两步输入，可以在相应的输入框里分别使用这个菜单。
+
+在 macOS Sequoia 及更新版本中，也可以先选中输入框，再按系统的快捷菜单键（默认 `Control` + `Return`）打开同一菜单。 [Apple 快捷菜单键说明](https://developer.apple.com/videos/play/wwdc2024/10124/?time=524)
+
 ### Google 通行密钥登录
 
 当前版本无法在应用内唤起 Google 通行密钥验证。ChatGPT Shell 通过 `WKWebView` 显示 Google 登录页。Apple 要求应用和登录域名双方配置关联，内嵌网页才能使用该域名的通行密钥。当前构建与 Google 登录域名没有建立这项关联。 [Apple 内嵌网页通行密钥要求](https://developer.apple.com/documentation/authenticationservices/supporting-passkeys) · [Apple 关联域名说明](https://developer.apple.com/documentation/xcode/supporting-associated-domains)
